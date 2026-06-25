@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>調べたことを、ぼうグラフにあらわそう！</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&display=swap');
+
+  :root {
+    --step1: #FF6B6B;
+    --step2: #FF9F43;
+    --step3: #54A0FF;
+    --step4: #1DD1A1;
+    --bg: #FFFEF5;
+    --paper: #FFFFFF;
+    --ink: #2d3436;
+    --light: #f9f9f0;
+    --rule: #b2bec3;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+  }
+
+  /* ===== HEADER ===== */
+  header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    padding: 36px 24px 28px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  header::before {
+    content: '';
+    position: absolute;
+    top: -30px; left: -30px;
+    width: 200px; height: 200px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 50%;
+  }
+  header::after {
+    content: '';
+    position: absolute;
+    bottom: -50px; right: -20px;
+    width: 260px; height: 260px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 50%;
+  }
+  header .emoji-row {
+    font-size: 2.4rem;
+    margin-bottom: 10px;
+  }
+  header h1 {
+    font-size: 1.9rem;
+    font-weight: 900;
+    color: #fff;
+    line-height: 1.3;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
+  header p {
+    color: rgba(255,255,255,0.85);
+    font-size: 1rem;
+    margin-top: 8px;
+  }
+
+  /* ===== PROGRESS BAR ===== */
+  .progress-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    padding: 20px 24px;
+    background: var(--paper);
+    border-bottom: 2px solid #eee;
+    overflow-x: auto;
+  }
+  .prog-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: pointer;
+    transition: transform 0.15s;
+    min-width: 72px;
+  }
+  .prog-step:hover { transform: translateY(-2px); }
+  .prog-circle {
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.3rem;
+    font-weight: 900;
+    color: #fff;
+    border: 3px solid transparent;
+    transition: all 0.3s;
+  }
+  .prog-step.active .prog-circle {
+    border-color: #fff;
+    box-shadow: 0 0 0 4px currentColor;
+  }
+  .prog-label {
+    font-size: 0.62rem;
+    font-weight: 700;
+    margin-top: 5px;
+    color: #666;
+    text-align: center;
+    line-height: 1.2;
+  }
+  .prog-step.active .prog-label { color: var(--ink); }
+  .prog-line {
+    width: 28px; height: 3px;
+    background: #ddd;
+    flex-shrink: 0;
+    margin-bottom: 20px;
+  }
+  .prog-line.done { background: #1DD1A1; }
+
+  /* ===== MAIN ===== */
+  main {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 24px 16px 60px;
+  }
+
+  /* ===== STEP CARDS ===== */
+  .step-card {
+    display: none;
+    animation: fadeIn 0.35s ease;
+  }
+  .step-card.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .step-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  .step-num {
+    width: 56px; height: 56px;
+    border-radius: 16px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.6rem;
+    font-weight: 900;
+    color: #fff;
+    flex-shrink: 0;
+  }
+  .step-title-block h2 {
+    font-size: 1.35rem;
+    font-weight: 900;
+    line-height: 1.2;
+  }
+  .step-title-block span {
+    font-size: 0.85rem;
+    color: #888;
+  }
+
+  /* ===== INSTRUCTION BOX ===== */
+  .instr {
+    background: var(--paper);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 16px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+    border-left: 5px solid;
+  }
+  .instr h3 {
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .instr p, .instr li {
+    font-size: 0.95rem;
+    line-height: 1.7;
+    color: #444;
+  }
+  .instr ul { padding-left: 1.2em; }
+  .instr li { margin-bottom: 4px; }
+
+  /* ===== EXAMPLE CHIPS ===== */
+  .chip-row {
+    display: flex; flex-wrap: wrap; gap: 8px;
+    margin-top: 10px;
+  }
+  .chip {
+    background: #f0f0f0;
+    border-radius: 20px;
+    padding: 5px 14px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #555;
+    border: 2px solid #e0e0e0;
+  }
+
+  /* ===== TALLY TABLE ===== */
+  .tally-demo {
+    background: var(--paper);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+    margin-bottom: 16px;
+  }
+  .tally-demo table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .tally-demo th {
+    background: var(--step3);
+    color: #fff;
+    padding: 10px 12px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    text-align: center;
+  }
+  .tally-demo td {
+    padding: 10px 12px;
+    text-align: center;
+    border-bottom: 1px solid #f0f0f0;
+    font-size: 0.95rem;
+  }
+  .tally-demo tr:last-child td { border-bottom: none; }
+  .tally-demo tr:nth-child(even) td { background: #f8fbff; }
+  .tally-mark {
+    font-size: 1.2rem;
+    color: #e17055;
+    letter-spacing: 1px;
+  }
+
+  /* ===== INTERACTIVE GRAPH ===== */
+  .graph-builder {
+    background: var(--paper);
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+    margin-bottom: 16px;
+  }
+  .graph-builder h3 {
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 14px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .graph-canvas {
+    position: relative;
+    height: 240px;
+    background: #fafafa;
+    border: 2px solid #e0e0e0;
+    border-radius: 10px;
+    padding: 12px 12px 40px 50px;
+    overflow: hidden;
+  }
+  /* Y-axis lines */
+  .graph-canvas .gridlines {
+    position: absolute;
+    left: 50px; right: 12px;
+    top: 12px; bottom: 40px;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .graph-canvas .gridline {
+    width: 100%; height: 1px;
+    background: #e0e0e0;
+    position: relative;
+  }
+  .graph-canvas .gridline .y-label {
+    position: absolute;
+    left: -42px;
+    top: -9px;
+    font-size: 0.75rem;
+    color: #888;
+    font-weight: 700;
+  }
+  /* x axis */
+  .graph-canvas .x-axis {
+    position: absolute;
+    bottom: 40px; left: 50px; right: 12px;
+    height: 2px;
+    background: var(--ink);
+  }
+  .graph-canvas .y-axis {
+    position: absolute;
+    left: 50px; top: 12px; bottom: 40px;
+    width: 2px;
+    background: var(--ink);
+  }
+  /* bars container */
+  .bars-container {
+    position: absolute;
+    left: 54px; right: 12px;
+    bottom: 42px;
+    top: 12px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-around;
+  }
+  .bar-wrap {
+    display: flex; flex-direction: column; align-items: center;
+    flex: 1;
+    height: 100%;
+    justify-content: flex-end;
+  }
+  .bar {
+    width: 70%;
+    border-radius: 4px 4px 0 0;
+    transition: height 0.6s cubic-bezier(.68,-0.55,.27,1.55);
+    cursor: pointer;
+    position: relative;
+  }
+  .bar:hover { filter: brightness(1.1); }
+  .bar-label {
+    position: absolute;
+    bottom: -34px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--ink);
+    white-space: nowrap;
+    text-align: center;
+    left: 50%; transform: translateX(-50%);
+  }
+  .bar-count {
+    position: absolute;
+    top: -22px;
+    font-size: 0.78rem;
+    font-weight: 900;
+    color: var(--ink);
+    left: 50%; transform: translateX(-50%);
+  }
+
+  /* ===== INPUT CONTROLS ===== */
+  .controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .ctrl-item label {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #666;
+    margin-bottom: 4px;
+  }
+  .ctrl-item input[type=range] {
+    width: 100%;
+    accent-color: var(--step4);
+  }
+  .ctrl-item .val {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  /* ===== TIPS ===== */
+  .tip-box {
+    background: #fff9e6;
+    border: 2px dashed #ffd43b;
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+    display: flex; gap: 10px; align-items: flex-start;
+  }
+  .tip-box .tip-icon { font-size: 1.4rem; flex-shrink: 0; }
+  .tip-box p { font-size: 0.9rem; line-height: 1.6; color: #5a4a00; }
+
+  /* ===== CHECKLIST ===== */
+  .checklist {
+    background: var(--paper);
+    border-radius: 16px;
+    padding: 18px 20px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+    margin-bottom: 16px;
+  }
+  .checklist h3 {
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 12px;
+  }
+  .check-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid #f0f0f0;
+    cursor: pointer;
+    user-select: none;
+  }
+  .check-item:last-child { border-bottom: none; }
+  .check-box {
+    width: 26px; height: 26px;
+    border: 2px solid #ccc;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem;
+    flex-shrink: 0;
+    transition: all 0.2s;
+  }
+  .check-item.done .check-box {
+    background: #1DD1A1;
+    border-color: #1DD1A1;
+    color: #fff;
+  }
+  .check-item span { font-size: 0.93rem; line-height: 1.4; }
+  .check-item.done span { text-decoration: line-through; color: #aaa; }
+
+  /* ===== STEP COLS ===== */
+  .step-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .step-col {
+    background: var(--paper);
+    border-radius: 14px;
+    padding: 16px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    border-top: 4px solid;
+  }
+  .step-col h4 {
+    font-size: 0.9rem; font-weight: 700;
+    margin-bottom: 8px;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .step-col p, .step-col li { font-size: 0.85rem; line-height: 1.6; color: #555; }
+  .step-col ul { padding-left: 1.1em; }
+
+  /* ===== NAV BUTTONS ===== */
+  .nav-buttons {
+    display: flex; gap: 12px; margin-top: 24px;
+  }
+  .btn {
+    flex: 1;
+    padding: 14px;
+    border: none;
+    border-radius: 12px;
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn-prev {
+    background: #f0f0f0;
+    color: #666;
+  }
+  .btn-prev:hover { background: #e0e0e0; }
+  .btn-next {
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.15);
+  }
+  .btn-next:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,0.2); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none !important; }
+
+  /* ===== COMPLETE SCREEN ===== */
+  .complete-screen {
+    text-align: center;
+    padding: 40px 0;
+  }
+  .complete-screen .big-emoji {
+    font-size: 5rem;
+    display: block;
+    margin-bottom: 16px;
+    animation: bounce 0.8s ease infinite alternate;
+  }
+  @keyframes bounce {
+    from { transform: translateY(0); }
+    to   { transform: translateY(-10px); }
+  }
+  .complete-screen h2 {
+    font-size: 1.7rem;
+    font-weight: 900;
+    margin-bottom: 10px;
+    color: #1DD1A1;
+  }
+  .complete-screen p {
+    color: #666;
+    font-size: 1rem;
+    line-height: 1.7;
+  }
+
+  /* ===== AXIS LABEL ===== */
+  .axis-hint {
+    display: flex; gap: 12px; margin-top: 12px;
+  }
+  .axis-badge {
+    background: #f0f4ff;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 0.82rem;
+    color: #5555aa;
+    font-weight: 700;
+    flex: 1;
+    text-align: center;
+    line-height: 1.4;
+  }
+
+  @media (max-width: 480px) {
+    header h1 { font-size: 1.4rem; }
+    .step-cols { grid-template-columns: 1fr; }
+    .controls { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="emoji-row">📊✏️📋</div>
+  <h1>調べたことを、<br>ぼうグラフにあらわそう！</h1>
+  <p>３年生 ぼうグラフと表</p>
+</header>
+
+<!-- Progress Bar -->
+<div class="progress-bar" id="progressBar">
+  <div class="prog-step active" data-step="1" onclick="goTo(1)">
+    <div class="prog-circle" style="background:var(--step1);">①</div>
+    <div class="prog-label">テーマを<br>きめよう</div>
+  </div>
+  <div class="prog-line" id="line1"></div>
+  <div class="prog-step" data-step="2" onclick="goTo(2)">
+    <div class="prog-circle" style="background:var(--step2);">②</div>
+    <div class="prog-label">しつ問を<br>きめよう</div>
+  </div>
+  <div class="prog-line" id="line2"></div>
+  <div class="prog-step" data-step="3" onclick="goTo(3)">
+    <div class="prog-circle" style="background:var(--step3);">③</div>
+    <div class="prog-label">データを<br>あつめよう</div>
+  </div>
+  <div class="prog-line" id="line3"></div>
+  <div class="prog-step" data-step="4" onclick="goTo(4)">
+    <div class="prog-circle" style="background:var(--step4);">④</div>
+    <div class="prog-label">ぼうグラフを<br>かこう</div>
+  </div>
+</div>
+
+<main>
+
+<!-- ========== STEP 1 ========== -->
+<div class="step-card active" id="step1">
+  <div class="step-header">
+    <div class="step-num" style="background:var(--step1);">①</div>
+    <div class="step-title-block">
+      <h2>テーマをきめよう</h2>
+      <span>「なにを調べるか」をかんがえよう</span>
+    </div>
+  </div>
+
+  <div class="instr" style="border-color:var(--step1);">
+    <h3>🔍 どんなテーマがいい？</h3>
+    <p>クラスのみんなや先生に聞いて、<strong>みんなのちがい</strong>がわかることを調べよう。<br>
+    たとえば、すきなものや、よく使うものなど。</p>
+    <div class="chip-row">
+      <span class="chip">🍜 すきなラーメンのあじ</span>
+      <span class="chip">⚽ すきなスポーツ</span>
+      <span class="chip">🍎 すきなくだもの</span>
+      <span class="chip">🐶 すきなどうぶつ</span>
+    </div>
+  </div>
+
+  <div class="tip-box">
+    <span class="tip-icon">💡</span>
+    <p>
+      <strong>コツ①：</strong>えらべるものは<strong>「その他」をかならず入れて</strong>、<strong>ぜんぶで５こまで</strong>にしよう！<br>
+      （「その他」をふくめて、１・２・３・４・５の５つまでだよ。）<br><br>
+      <strong>コツ②：</strong>えらべるもの（こたえのしゅるい）が <strong>4〜5こ</strong>になるテーマがちょうどいいよ！
+    </p>
+  </div>
+
+  <div class="step-cols">
+    <div class="step-col" style="border-color:var(--step1);">
+      <h4>✅ よいテーマ</h4>
+      <ul>
+        <li>こたえがいくつかにわかれる</li>
+        <li>みんなにかんたんに聞ける</li>
+        <li>たくさんの人に聞ける</li>
+      </ul>
+    </div>
+    <div class="step-col" style="border-color:#ccc;">
+      <h4>❌ むずかしいテーマ</h4>
+      <ul>
+        <li>こたえが多すぎる</li>
+        <li>「はい・いいえ」しかない</li>
+        <li>聞くのがはずかしい内よう</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="nav-buttons">
+    <button class="btn btn-prev" disabled>◀ もどる</button>
+    <button class="btn btn-next" style="background:var(--step1);" onclick="goTo(2)">つぎへ ▶</button>
+  </div>
+</div>
+
+<!-- ========== STEP 2 ========== -->
+<div class="step-card" id="step2">
+  <div class="step-header">
+    <div class="step-num" style="background:var(--step2);">②</div>
+    <div class="step-title-block">
+      <h2>しつ問をきめよう</h2>
+      <span>「えらべるもの」と聞き方を考えよう</span>
+    </div>
+  </div>
+
+  <div class="instr" style="border-color:var(--step2);">
+    <h3>📝 しつ問の文を作ろう</h3>
+    <p>「〇〇は何ですか？」という形で、みじかくわかりやすく書こう。</p>
+    <br>
+    <p><strong>れい：</strong></p>
+    <p>❓「３年生のすきなラーメンのあじは何ですか？」</p>
+  </div>
+
+  <div class="instr" style="border-color:var(--step2);">
+    <h3>📋 えらべるものをきめよう</h3>
+    <p>こたえのしゅるいをリストにしよう。<br>
+    ⚠️ かならず<strong>「その他」</strong>をいれること！<br>
+    ⚠️ 「その他」をふくめて<strong>ぜんぶで５こまで</strong>にすること！</p>
+    <br>
+    <p><strong>れい：</strong></p>
+    <div class="chip-row" style="margin-top:6px;">
+      <span class="chip">1: しょうゆ</span>
+      <span class="chip">2: しお</span>
+      <span class="chip">3: みそ</span>
+      <span class="chip">4: とんこつ</span>
+      <span class="chip" style="background:#ffe0e0; border-color:#ffaaaa; color:#c0392b;">5: その他 ←かならず！</span>
+    </div>
+  </div>
+
+  <div class="tip-box">
+    <span class="tip-icon">📌</span>
+    <p>えらべるものは<strong>ワークシートの表</strong>に書いておこう。先生やともだちに確かめてもらうといいね！</p>
+  </div>
+
+  <div class="nav-buttons">
+    <button class="btn btn-prev" onclick="goTo(1)">◀ もどる</button>
+    <button class="btn btn-next" style="background:var(--step2);" onclick="goTo(3)">つぎへ ▶</button>
+  </div>
+</div>
+
+<!-- ========== STEP 3 ========== -->
+<div class="step-card" id="step3">
+  <div class="step-header">
+    <div class="step-num" style="background:var(--step3);">③</div>
+    <div class="step-title-block">
+      <h2>データをあつめよう</h2>
+      <span>正の字でかぞえながら記録しよう</span>
+    </div>
+  </div>
+
+  <div class="instr" style="border-color:var(--step3);">
+    <h3>📢 調査のしかた</h3>
+    <p>ぐんぐんコースのみんなや先生に、しつ問をしてみよう。<br>
+    こたえを聞くたびに、「<strong>正の字</strong>」でしるしをつけていくよ。</p>
+  </div>
+
+  <!-- Tally table demo -->
+  <p style="font-size:0.88rem; font-weight:700; color:#555; margin-bottom:6px;">📋 れい：「すきなラーメンのあじ」の場合</p>
+  <div class="tally-demo">
+    <table>
+      <thead>
+        <tr>
+          <th>えらべるもの</th>
+          <th>正の字</th>
+          <th>人数</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>しょうゆ</td>
+          <td><span class="tally-mark">正正</span></td>
+          <td>10</td>
+        </tr>
+        <tr>
+          <td>しお</td>
+          <td><span class="tally-mark">正一</span></td>
+          <td>6</td>
+        </tr>
+        <tr>
+          <td>みそ</td>
+          <td><span class="tally-mark">正</span></td>
+          <td>5</td>
+        </tr>
+        <tr>
+          <td>とんこつ</td>
+          <td><span class="tally-mark">三</span></td>
+          <td>3</td>
+        </tr>
+        <tr>
+          <td>その他</td>
+          <td><span class="tally-mark">二</span></td>
+          <td>2</td>
+        </tr>
+        <tr style="background:#f0fff8; font-weight:700;">
+          <td>合計</td>
+          <td></td>
+          <td>26</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tip-box">
+    <span class="tip-icon">✏️</span>
+    <p><strong>正の字のかき方：</strong><br>
+    一・二・三・四・<strong>正</strong>（５つ目のせんが横に入る）<br>
+    正の字ひとつで <strong>５人分</strong>！かぞえやすくなるよ。</p>
+  </div>
+
+  <div class="checklist">
+    <h3>✅ チェックリスト</h3>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-box"></div>
+      <span>ぐんぐんコースの全員に聞いた</span>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-box"></div>
+      <span>正の字をきちんと書いた</span>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-box"></div>
+      <span>合計の人数をたしかめた</span>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-box"></div>
+      <span>ワークシートに正の字と人数を書いた</span>
+    </div>
+  </div>
+
+  <div class="nav-buttons">
+    <button class="btn btn-prev" onclick="goTo(2)">◀ もどる</button>
+    <button class="btn btn-next" style="background:var(--step3);" onclick="goTo(4)">つぎへ ▶</button>
+  </div>
+</div>
+
+<!-- ========== STEP 4 ========== -->
+<div class="step-card" id="step4">
+  <div class="step-header">
+    <div class="step-num" style="background:var(--step4);">④</div>
+    <div class="step-title-block">
+      <h2>ぼうグラフをかこう</h2>
+      <span>あつめたデータをグラフにしよう</span>
+    </div>
+  </div>
+
+  <div class="instr" style="border-color:var(--step4);">
+    <h3>📏 グラフのかき方：４つのステップ</h3>
+    <ul>
+      <li><strong>❶ タイトル</strong>をかく（「〇〇のちょうさ」）</li>
+      <li><strong>❷ たてのじく（人数）</strong>に数字を書く</li>
+      <li><strong>❸ よこのじく（えらべるもの）</strong>の名前を書く</li>
+      <li><strong>❹ ぼう</strong>を正しい高さにぬる</li>
+    </ul>
+  </div>
+
+  <div class="axis-hint">
+    <div class="axis-badge">⬆️ たてのじく<br>「人数」を表す<br>数字を書く</div>
+    <div class="axis-badge">➡️ よこのじく<br>「えらべるもの」の<br>名前を書く</div>
+  </div>
+
+  <!-- Interactive Graph -->
+  <div class="graph-builder" style="margin-top:14px;">
+    <h3>🎮 じっさいにグラフを動かしてみよう！</h3>
+    <p style="font-size:0.83rem; color:#888; margin-bottom:10px;">
+      ①えらべるものの名前を入力して、②スライダーで人数を動かしてみよう。
+    </p>
+
+    <!-- Label editor -->
+    <div style="background:#f0f8ff; border-radius:12px; padding:14px; margin-bottom:10px; border:2px solid #bee3f8;">
+      <p style="font-size:0.83rem; font-weight:700; color:#2b6cb0; margin-bottom:10px;">✏️ えらべるものの名前を入れよう（最後は「その他」にしよう）</p>
+      <div id="labelEditors" style="display:grid; grid-template-columns:1fr 1fr; gap:8px;"></div>
+      <button onclick="applyLabels()" style="
+        margin-top:10px; width:100%; padding:10px;
+        background:#3182ce; color:#fff; border:none; border-radius:8px;
+        font-family:inherit; font-size:0.9rem; font-weight:700; cursor:pointer;">
+        ✅ この名前でグラフをつくる
+      </button>
+    </div>
+
+    <!-- Max value selector -->
+    <div style="background:#f0fff4; border-radius:12px; padding:14px; margin-bottom:14px; border:2px solid #9ae6b4;">
+      <p style="font-size:0.83rem; font-weight:700; color:#276749; margin-bottom:8px;">📏 グラフのたての最大値をきめよう</p>
+      <div style="display:flex; align-items:center; gap:12px;">
+        <input type="range" id="maxValSlider" min="5" max="35" step="5" value="15"
+          oninput="updateMaxVal(this.value)"
+          style="flex:1; accent-color:#38a169;">
+        <span id="maxValDisplay" style="font-size:1.3rem; font-weight:900; color:#276749; min-width:48px; text-align:center;">15</span>
+        <span style="font-size:0.82rem; color:#555; font-weight:700;">人</span>
+      </div>
+    </div>
+
+    <div class="graph-canvas" id="graphCanvas">
+      <div class="gridlines" id="gridlines"></div>
+      <div class="y-axis"></div>
+      <div class="x-axis"></div>
+      <div class="bars-container" id="barsContainer"></div>
+    </div>
+
+    <div class="controls" id="sliderControls"></div>
+  </div>
+
+  <div class="tip-box">
+    <span class="tip-icon">🌟</span>
+    <p><strong>グラフが完成したら：</strong><br>
+    「どのぼうがいちばん高い？」「いちばんひくいのは？」<br>
+    グラフを見てわかることを<strong>文で書いて</strong>みよう！</p>
+  </div>
+
+  <div class="checklist">
+    <h3>✅ グラフの完成チェック</h3>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-box"></div>
+      <span>タイトルを書いた</span>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-box"></div>
+      <span>たてのじくに数字を書いた</span>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-box"></div>
+      <span>よこのじくに名前を書いた</span>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-box"></div>
+      <span>ぼうを正しい高さでぬった</span>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-box"></div>
+      <span>気づいたことを文で書いた</span>
+    </div>
+  </div>
+
+  <div class="nav-buttons">
+    <button class="btn btn-prev" onclick="goTo(3)">◀ もどる</button>
+    <button class="btn btn-next" style="background:var(--step4);" onclick="showComplete()">かんせい！ 🎉</button>
+  </div>
+</div>
+
+<!-- ========== COMPLETE ========== -->
+<div class="step-card" id="stepComplete">
+  <div class="complete-screen">
+    <span class="big-emoji">🎊</span>
+    <h2>グラフ、かんせい！</h2>
+    <p>
+      テーマをきめて、<br>
+      データをあつめて、<br>
+      ぼうグラフにできたね！<br><br>
+      グラフを見てわかることを<br>ともだちや先生につたえてみよう。
+    </p>
+    <br>
+    <button class="btn btn-next" style="background:var(--step1); max-width:240px; margin:0 auto;"
+      onclick="goTo(1)">🔁 もう一度やってみる</button>
+  </div>
+</div>
+
+</main>
+
+<script>
+  let currentStep = 1;
+  const MAX_STEPS = 4;
+
+  // ===== Graph Data =====
+  const colors = ['#FF6B6B','#FF9F43','#54A0FF','#1DD1A1','#a29bfe'];
+  let items = ['しょうゆ', 'しお', 'みそ', 'とんこつ', 'その他'];
+  let values = [10, 6, 5, 3, 2];
+  let maxVal = 15;
+
+  function updateMaxVal(val) {
+    maxVal = parseInt(val);
+    document.getElementById('maxValDisplay').textContent = maxVal;
+    // 各棒のvaluesがmaxValを超えていたらクランプ
+    values = values.map(v => Math.min(v, maxVal));
+    buildGraph();
+    // スライダーの max も更新
+    document.querySelectorAll('#sliderControls input[type=range]').forEach((el, i) => {
+      el.max = maxVal;
+      el.value = values[i];
+    });
+  }
+
+  function buildLabelEditors() {
+    const container = document.getElementById('labelEditors');
+    if (!container) return;
+    container.innerHTML = '';
+    items.forEach((item, i) => {
+      const div = document.createElement('div');
+      div.style.cssText = 'display:flex;align-items:center;gap:6px;';
+      const dot = document.createElement('span');
+      dot.style.cssText = `width:12px;height:12px;border-radius:50%;background:${colors[i]};flex-shrink:0;`;
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.id = `label${i}`;
+      input.value = item;
+      input.maxLength = 8;
+      input.placeholder = `えらべるもの${i+1}`;
+      // 最後の入力欄（「その他」）はグレーアウトして固定
+      if (i === items.length - 1) {
+        input.value = 'その他';
+        input.readOnly = true;
+        input.style.cssText = 'flex:1;padding:7px 8px;border:2px solid #ccc;border-radius:7px;font-family:inherit;font-size:0.85rem;background:#f5f5f5;color:#999;';
+      } else {
+        input.style.cssText = 'flex:1;padding:7px 8px;border:2px solid #bee3f8;border-radius:7px;font-family:inherit;font-size:0.85rem;background:#fff;';
+      }
+      div.appendChild(dot);
+      div.appendChild(input);
+      container.appendChild(div);
+    });
+  }
+
+  function applyLabels() {
+    items.forEach((_, i) => {
+      const input = document.getElementById(`label${i}`);
+      if (input && input.value.trim()) {
+        items[i] = input.value.trim();
+      }
+    });
+    // 最後は常に「その他」
+    items[items.length - 1] = 'その他';
+    buildGraph();
+  }
+
+  function buildGraph() {
+    const gridlines = document.getElementById('gridlines');
+    const barsContainer = document.getElementById('barsContainer');
+    const sliderControls = document.getElementById('sliderControls');
+    if (!gridlines || !barsContainer || !sliderControls) return;
+
+    // Gridlines — ステップはmaxValに応じて調整
+    gridlines.innerHTML = '';
+    const step = maxVal <= 10 ? 1 : maxVal <= 20 ? 5 : 5;
+    for (let v = maxVal; v >= 0; v -= step) {
+      const line = document.createElement('div');
+      line.className = 'gridline';
+      line.innerHTML = `<span class="y-label">${v}</span>`;
+      gridlines.appendChild(line);
+    }
+
+    // Bars
+    barsContainer.innerHTML = '';
+    items.forEach((item, i) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'bar-wrap';
+      const bar = document.createElement('div');
+      bar.className = 'bar';
+      bar.id = `bar${i}`;
+      bar.style.background = colors[i];
+      const pct = (values[i] / maxVal) * 100;
+      bar.style.height = pct + '%';
+      bar.innerHTML = `
+        <span class="bar-count">${values[i]}</span>
+        <span class="bar-label">${item}</span>
+      `;
+      wrap.appendChild(bar);
+      barsContainer.appendChild(wrap);
+    });
+
+    // Sliders
+    sliderControls.innerHTML = '';
+    items.forEach((item, i) => {
+      const div = document.createElement('div');
+      div.className = 'ctrl-item';
+      div.innerHTML = `
+        <label style="color:${colors[i]}">${item} <span class="val" id="val${i}">${values[i]}人</span></label>
+        <input type="range" min="0" max="${maxVal}" value="${values[i]}"
+          oninput="updateBar(${i}, this.value)">
+      `;
+      sliderControls.appendChild(div);
+    });
+  }
+
+  function updateBar(idx, val) {
+    values[idx] = parseInt(val);
+    const bar = document.getElementById(`bar${idx}`);
+    const pct = (values[idx] / maxVal) * 100;
+    bar.style.height = pct + '%';
+    bar.querySelector('.bar-count').textContent = values[idx];
+    document.getElementById(`val${idx}`).textContent = values[idx] + '人';
+  }
+
+  // ===== Navigation =====
+  function goTo(step) {
+    document.querySelectorAll('.step-card').forEach(c => c.classList.remove('active'));
+    document.getElementById('stepComplete').classList.remove('active');
+    document.getElementById(`step${step}`).classList.add('active');
+
+    document.querySelectorAll('.prog-step').forEach((el, i) => {
+      el.classList.toggle('active', i + 1 === step);
+    });
+
+    for (let i = 1; i <= 3; i++) {
+      const line = document.getElementById(`line${i}`);
+      if (line) line.classList.toggle('done', step > i);
+    }
+
+    currentStep = step;
+    if (step === 4) {
+      buildLabelEditors();
+      buildGraph();
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function showComplete() {
+    document.querySelectorAll('.step-card').forEach(c => c.classList.remove('active'));
+    document.getElementById('stepComplete').classList.add('active');
+    document.querySelectorAll('.prog-step').forEach(el => el.classList.remove('active'));
+    for (let i = 1; i <= 3; i++) {
+      document.getElementById(`line${i}`).classList.add('done');
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function toggleCheck(el) {
+    el.classList.toggle('done');
+    el.querySelector('.check-box').textContent = el.classList.contains('done') ? '✓' : '';
+  }
+
+  // Init
+  buildLabelEditors();
+  buildGraph();
+</script>
+</body>
+</html>
